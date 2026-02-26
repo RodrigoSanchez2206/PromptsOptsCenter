@@ -1,53 +1,62 @@
-Prompt Ops Center
+#  Prompt Ops Center
 
-Prompt Ops Center is a lightweight, clean, and fast web application designed to organize, store, and manage prompts and AI agents in a structured way.
+![Docker](https://img.shields.io/badge/Docker-Containerized-blue)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-Database-336791)
+![Node.js](https://img.shields.io/badge/Node.js-Backend-339933)
 
-It provides a simple environment to centralize prompt workflows, experiment with agents, and maintain an organized repository of AI logic.
+Prompt Ops Center is a lightweight, fast, and clean web application designed to organize and manage AI prompts and agents in a structured way.
 
-✨ Features
+It provides a centralized environment to store reusable prompts, configure AI agents, and maintain an organized prompt engineering workflow.
 
-🧠 Store and manage AI prompts
+---
 
-🤖 Organize agents with structured configurations
+##  Features
 
-⚡ Fast and minimal interface
+- 🧠 Store and manage AI prompts  
+- 🤖 Organize AI agents with structured configurations  
+- 🗂 Clean and minimal interface  
+- ⚡ Lightweight backend architecture  
+- 🐳 Fully containerized using Docker  
+- 🐘 PostgreSQL database integration  
 
-🗂 Clean workspace layout
+---
 
-🐳 Fully containerized (Docker)
+##  Architecture
 
-🐘 PostgreSQL database integration
+Prompt Ops Center runs entirely inside Docker containers and includes:
 
-🏗 Architecture
+- **App Server** (Node-based backend service)  
+- **PostgreSQL Database**  
+- **Docker Compose** for orchestration  
 
-Prompt Ops Center runs using Docker and includes:
+This ensures portability, reproducibility, and environment consistency across machines.
 
-Application Server (Node / backend service)
+---
 
-PostgreSQL Database
+## 🐳 Running the Project (Docker Setup)
 
-Docker Compose orchestration
-
-Everything runs in isolated containers for easy setup and portability.
-
-🐳 Running the Project (Docker Setup)
-✅ Prerequisites
+### Prerequisites
 
 Make sure you have installed:
 
-Docker
-
-Docker Compose (or Docker Desktop)
+- Docker  
+- Docker Compose (or Docker Desktop)
 
 Verify installation:
 
+```bash
 docker --version
 docker compose version
-⚙️ Environment Configuration
+```
 
-Create a .env file in the root of the project:
+---
 
-# App
+## ⚙️ Environment Configuration
+
+Create a `.env` file in the root directory:
+
+```env
+# Application
 PORT=3000
 NODE_ENV=development
 
@@ -60,31 +69,106 @@ POSTGRES_PASSWORD=promptpassword
 
 # Database connection string
 DATABASE_URL=postgresql://promptuser:promptpassword@db:5432/promptops
+```
 
-Important: Use db as the host. This matches the Docker Compose service name.
+> Important: The database host must be `db`, which matches the Docker Compose service name.
 
-🚀 Start the Application
+---
 
-From the root directory:
+## 🚀 Start the Application
 
+From the project root directory, run:
+
+```bash
 docker compose up --build
+```
 
 This will:
 
-Build the application image
+- Build the application image  
+- Start the PostgreSQL container  
+- Start the backend server  
+- Expose the application at:
 
-Start PostgreSQL
-
-Start the server
-
-Expose the app on:
-
+```
 http://localhost:3000
-🛑 Stop the Application
+```
+
+---
+
+## 🛑 Stop the Application
+
+To stop containers:
+
+```bash
 docker compose down
+```
 
-To remove database data (reset everything):
+To completely reset the database (⚠ deletes all data):
 
+```bash
 docker compose down -v
+```
 
-⚠️ This deletes all stored prompts and agents.
+---
+
+## 🧪 Useful Commands
+
+### View logs
+
+```bash
+docker compose logs -f
+```
+
+### Rebuild containers from scratch
+
+```bash
+docker compose up --build --force-recreate
+```
+
+### Access the running app container
+
+```bash
+docker compose exec app sh
+```
+
+### Access PostgreSQL inside container
+
+```bash
+docker compose exec db psql -U promptuser -d promptops
+```
+
+---
+
+## 📂 Project Structure
+
+```
+prompt-ops-center/
+│
+├── Dockerfile
+├── docker-compose.yml
+├── .env
+├── src/
+├── package.json
+└── README.md
+```
+
+---
+
+## 🎯 Purpose
+
+Prompt Ops Center was built to:
+
+- Centralize prompt engineering workflows  
+- Maintain a structured repository of reusable AI prompts  
+- Manage multiple AI agents cleanly  
+- Provide a scalable backend foundation  
+- Keep prompt operations simple, fast, and organized  
+
+---
+
+## 👨‍💻 Author
+
+Rodrigo Sánchez Nava  
+Computer Science  
+Mexico City  
