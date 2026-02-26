@@ -1,0 +1,818 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>PromptOps Center</title>
+  <style>
+    :root { --bd:#e5e5e5; --mut:#666; --bg:#fafafa; }
+    * { box-sizing: border-box; }
+    body { margin:0; font-family: system-ui, -apple-system, Arial; background: var(--bg); }
+    header { padding: 14px 16px; border-bottom: 1px solid var(--bd); background:#fff; display:flex; gap:12px; align-items:center; }
+    header strong { font-size: 16px; }
+    header small { color: var(--mut); }
+
+    main { display:grid; grid-template-columns: 360px 1fr; height: calc(100vh - 53px); }
+    aside, section { overflow:auto; padding:16px; }
+    aside { border-right: 1px solid var(--bd); background:#fff; }
+
+    .toolbar { display:flex; gap:8px; align-items:center; margin-bottom:12px; }
+    .toolbar input { flex:1; }
+
+    .card { background:#fff; border:1px solid var(--bd); border-radius: 12px; padding:12px; }
+    .list { display:flex; flex-direction:column; gap:10px; }
+    .agentBtn { text-align:left; cursor:pointer; transition: 0.1s; }
+    .agentBtn:hover { border-color:#bbb; }
+    .active { border-color:#111; }
+    .titleRow { display:flex; justify-content:space-between; gap:12px; align-items:flex-start; }
+    .pill { font-size:12px; padding:2px 8px; border:1px solid var(--bd); border-radius:999px; color:var(--mut); background:#fff; }
+    .mut { color: var(--mut); }
+    .k { color:#111; font-weight:600; }
+    .v { color:#111; white-space:pre-wrap; }
+
+    .grid2 { display:grid; grid-template-columns: 1fr 1fr; gap:10px; }
+    input, textarea, button, select {
+      font: inherit; padding:10px; border-radius:10px; border:1px solid #ccc; background:#fff;
+    }
+    textarea { min-height: 90px; resize: vertical; }
+    button { cursor:pointer; }
+    button.primary { background:#111; color:#fff; border-color:#111; }
+    button.ghost { background:#fff; }
+    button.danger { background:#fff; border-color:#f0c0c0; color:#b00020; }
+    .row { display:flex; gap:8px; align-items:center; flex-wrap: wrap; }
+    .row > * { flex:1; min-width: 120px; }
+    .spacer { height: 12px; }
+
+    .split { display:grid; grid-template-columns: 1.2fr 1fr; gap:16px; }
+    @media (max-width: 980px) {
+      main { grid-template-columns: 1fr; }
+      aside { border-right:none; border-bottom: 1px solid var(--bd); }
+      .split { grid-template-columns: 1fr; }
+    }
+
+    .modalBackdrop {
+      position:fixed; inset:0; background: rgba(0,0,0,0.35);
+      display:none; align-items:center; justify-content:center; padding:16px;
+    }
+    .modal { width: min(760px, 100%); }
+    .modal header { border:none; border-bottom:1px solid var(--bd); border-radius: 12px 12px 0 0; }
+    .modal .body { padding: 14px; background:#fff; border:1px solid var(--bd); border-top:none; border-radius: 0 0 12px 12px; }
+    .err { color:#b00020; font-size: 13px; white-space:pre-wrap; }
+
+    .topicActions { display:flex; gap:8px; margin-top:12px; }
+    .topicActions button { flex: 1; }
+
+    .mini { font-size: 12px; color: var(--mut); }
+    .instrRow { display:flex; gap:8px; align-items:flex-start; }
+    .instrRow textarea { flex:1; min-height: 64px; }
+    .instrRow button { width: 92px; }
+    ol.instrList { margin: 6px 0 0 18px; padding:0; }
+    ol.instrList li { margin: 4px 0; }
+
+    /* Copy buttons */
+    .copyBtn{
+      font-size:12px; padding:6px 10px; border-radius:999px;
+      border:1px solid var(--bd); background:#fff; color:#111;
+      cursor:pointer; white-space:nowrap;
+    }
+    .copyBtn:hover{ border-color:#bbb; }
+    .copyBtn.ok{ border-color:#1a7f37; color:#1a7f37; }
+    .copyBtn.err{ border-color:#b00020; color:#b00020; }
+    .fieldRow{ display:flex; align-items:flex-start; justify-content:space-between; gap:10px; }
+    .topicCopyRow{ display:flex; gap:8px; flex-wrap:wrap; margin-top:10px; }
+  </style>
+</head>
+<body>
+<header>
+  <strong>PromptOps Center</strong>
+  <small>Agents + Topics (MVP)</small>
+  <span class="pill" id="apiStatus">API: …</span>
+</header>
+
+<main>
+  <aside>
+    <div class="toolbar">
+      <input id="search" placeholder="Search agents…" />
+      <button class="primary" id="btnNewAgent">+ Agent</button>
+    </div>
+    <div class="mut" id="agentsMsg"></div>
+    <div class="spacer"></div>
+    <div id="agentsList" class="list"></div>
+  </aside>
+
+  <section>
+    <div id="emptyState" class="card">
+      <div class="k">Select an agent</div>
+      <div class="mut">Choose an agent on the left to see its details and topics.</div>
+    </div>
+
+    <div id="detailView" style="display:none">
+      <div class="split">
+        <div class="card">
+          <div class="titleRow">
+            <div>
+              <div class="fieldRow">
+                <div class="k" id="d_name"></div>
+                <button class="copyBtn" data-copy="#d_name" type="button">Copy</button>
+              </div>
+
+              <div class="fieldRow">
+                <div class="mut" id="d_api"></div>
+                <button class="copyBtn" data-copy="#d_api" type="button">Copy</button>
+              </div>
+
+              <div class="fieldRow">
+                <div class="mini" id="d_type"></div>
+                <button class="copyBtn" data-copy="#d_type" type="button">Copy</button>
+              </div>
+            </div>
+
+            <span class="pill" id="d_status"></span>
+          </div>
+
+          <div class="spacer"></div>
+
+          <div class="grid2">
+            <div>
+              <div class="mut">Role</div>
+              <div class="v" id="d_role"></div>
+            </div>
+            <div>
+              <div class="mut">Company</div>
+              <div class="v" id="d_company"></div>
+            </div>
+          </div>
+
+          <div class="spacer"></div>
+
+          <div class="mut">Description</div>
+          <div class="fieldRow">
+            <div class="v" id="d_desc"></div>
+            <button class="copyBtn" data-copy="#d_desc" type="button">Copy</button>
+          </div>
+
+          <div class="spacer"></div>
+
+          <div class="mut">Notes</div>
+          <div class="v" id="d_notes"></div>
+
+          <div class="spacer"></div>
+          <div class="mut">Created / Updated</div>
+          <div class="v" id="d_dates"></div>
+
+          <div class="spacer"></div>
+          <div class="row">
+            <button class="ghost" id="btnRefresh">Refresh</button>
+            <button class="ghost" id="btnEditAgent">Edit</button>
+            <button class="danger" id="btnDeleteAgent">Delete</button>
+            <button class="primary" id="btnNewTopic">+ Topic</button>
+          </div>
+
+          <div class="err" id="detailErr"></div>
+        </div>
+
+        <div>
+          <div class="card">
+            <div class="titleRow">
+              <div>
+                <div class="k">Topics</div>
+                <div class="mut" id="topicsMsg"></div>
+              </div>
+              <span class="pill" id="topicsCount">0</span>
+            </div>
+          </div>
+          <div class="spacer"></div>
+          <div id="topicsList" class="list"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- Modal: Agent -->
+<div class="modalBackdrop" id="agentModal">
+  <div class="modal">
+    <header class="card">
+      <div class="titleRow">
+        <div>
+          <div class="k" id="agentModalTitle">Create Agent</div>
+          <div class="mut" id="agentModalSubtitle">Add a new agent to the repository.</div>
+        </div>
+        <button class="ghost" id="closeAgentModal">Close</button>
+      </div>
+    </header>
+    <div class="body">
+      <div class="grid2">
+        <input id="a_name" placeholder="Name *" />
+        <input id="a_api" placeholder="API Name (unique) *" />
+      </div>
+
+      <div class="spacer"></div>
+      <select id="a_type">
+        <option value="">(Select agent type)</option>
+        <option>Channel Expert</option>
+        <option>Slack Employee Help</option>
+        <option>Field Service Mobile Work</option>
+        <option>Agentforce Employee Agent</option>
+        <option>Flow Automation Agent</option>
+        <option>Agentforce Service Agent</option>
+        <option>Agentforce Service Assistant</option>
+        <option>Investigation Agent</option>
+        <option>Agentforce for Guided Shopping - B2B & D2C</option>
+        <option>Slack Onboarding</option>
+        <option>Slack Customer Insights</option>
+        <option>Agentforce ITSM Service Assistant</option>
+        <option>Agent for Setup</option>
+        <option>Billing Service Assistance</option>
+        <option>Content Builder Agent</option>
+        <option>Journey Decisioning Agent</option>
+        <option>Billing Employee Assistance</option>
+        <option>Sales Agent</option>
+        <option>Security Agent</option>
+        <option>Analytics and Visualization</option>
+        <option>Scheduling</option>
+        <option>Field Service Dispatching</option>
+        <option>Knowledge Space Agent</option>
+        <option>OTRO</option>
+      </select>
+
+      <div class="spacer"></div>
+      <textarea id="a_desc" placeholder="Description"></textarea>
+
+      <div class="spacer"></div>
+      <div class="grid2">
+        <input id="a_role" placeholder="Role" />
+        <input id="a_company" placeholder="Company" />
+      </div>
+
+      <div class="spacer"></div>
+      <textarea id="a_notes" placeholder="Notes (internal)"></textarea>
+
+      <div class="spacer"></div>
+      <button class="primary" id="saveAgentBtn">Save</button>
+      <div class="err" id="agentErr"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: Topic -->
+<div class="modalBackdrop" id="topicModal">
+  <div class="modal">
+    <header class="card">
+      <div class="titleRow">
+        <div>
+          <div class="k" id="topicModalTitle">Create Topic</div>
+          <div class="mut" id="topicModalSubtitle">Add a topic to the selected agent.</div>
+        </div>
+        <button class="ghost" id="closeTopicModal">Close</button>
+      </div>
+    </header>
+    <div class="body">
+      <div class="grid2">
+        <input id="t_name" placeholder="Name *" />
+        <input id="t_api" placeholder="API Name *" />
+      </div>
+
+      <div class="spacer"></div>
+      <textarea id="t_class" placeholder="Classification Description (1–3 sentences)"></textarea>
+
+      <div class="spacer"></div>
+      <textarea id="t_scope" placeholder="Scope (job description)"></textarea>
+
+      <div class="spacer"></div>
+      <div class="k">Instructions (list)</div>
+      <div class="mini">Each instruction is a separate text entry. Empty ones are ignored.</div>
+      <div class="spacer"></div>
+
+      <div id="instrEditor" class="list"></div>
+      <div class="spacer"></div>
+      <button class="ghost" id="addInstrBtn" type="button">+ Add instruction</button>
+
+      <div class="spacer"></div>
+      <textarea id="t_notes" placeholder="Notes (internal)"></textarea>
+
+      <div class="spacer"></div>
+      <button class="primary" id="saveTopicBtn">Save</button>
+      <div class="err" id="topicErr"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const API = "http://127.0.0.1:3001";
+
+  const el = (id) => document.getElementById(id);
+  const show = (id, on=true) => el(id).style.display = on ? "" : "none";
+  const setText = (id, txt) => el(id).textContent = txt ?? "";
+
+  let agents = [];
+  let selectedAgent = null;
+
+  // edit modes
+  let editingAgentId = null;
+  let editingTopicId = null;
+  let editingTopicAgentId = null;
+
+  async function apiGet(path) {
+    const res = await fetch(API + path);
+    const txt = await res.text();
+    if (!res.ok) throw new Error(txt);
+    return txt ? JSON.parse(txt) : null;
+  }
+
+  async function apiPost(path, body) {
+    const res = await fetch(API + path, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    const txt = await res.text();
+    if (!res.ok) throw new Error(txt);
+    return txt ? JSON.parse(txt) : null;
+  }
+
+  async function apiPut(path, body) {
+    const res = await fetch(API + path, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    const txt = await res.text();
+    if (!res.ok) throw new Error(txt);
+    return txt ? JSON.parse(txt) : null;
+  }
+
+  async function apiDelete(path) {
+    const res = await fetch(API + path, { method: "DELETE" });
+    const txt = await res.text();
+    if (!res.ok) throw new Error(txt);
+    return txt ? JSON.parse(txt) : null;
+  }
+
+  function fmtDate(iso) {
+    if (!iso) return "";
+    try { return new Date(iso).toLocaleString(); } catch { return iso; }
+  }
+
+  function parseServerErrorText(txt) {
+    try {
+      const j = JSON.parse(txt);
+      return j.message || j.error || txt;
+    } catch {
+      return txt;
+    }
+  }
+
+  async function checkApi() {
+    try {
+      const h = await apiGet("/health");
+      setText("apiStatus", `API: ok (db ${h.db})`);
+    } catch {
+      setText("apiStatus", "API: offline");
+    }
+  }
+
+  function renderAgents() {
+    const q = el("search").value.trim().toLowerCase();
+    const filtered = agents.filter(a =>
+      !q ||
+      (a.name || "").toLowerCase().includes(q) ||
+      (a.api_name || "").toLowerCase().includes(q)
+    );
+
+    setText("agentsMsg", filtered.length ? "" : "No agents yet. Create one.");
+
+    const list = el("agentsList");
+    list.innerHTML = "";
+    filtered.forEach(a => {
+      const btn = document.createElement("div");
+      btn.className = "card agentBtn" + (selectedAgent && String(selectedAgent.id) === String(a.id) ? " active" : "");
+      btn.innerHTML = `
+        <div class="titleRow">
+          <div>
+            <div class="k">${escapeHtml(a.name)}</div>
+            <div class="mut">${escapeHtml(a.api_name)}</div>
+            ${a.agent_type ? `<div class="mini">${escapeHtml(a.agent_type)}</div>` : ``}
+          </div>
+          <span class="pill">${escapeHtml(a.status)}</span>
+        </div>
+      `;
+      btn.onclick = () => selectAgent(a);
+      list.appendChild(btn);
+    });
+  }
+
+  async function loadAgents() {
+    try {
+      setText("agentsMsg", "Loading…");
+      agents = await apiGet("/agents");
+      setText("agentsMsg", "");
+      renderAgents();
+
+      if (selectedAgent) {
+        const still = agents.find(x => String(x.id) === String(selectedAgent.id));
+        if (!still) selectAgent(null);
+        else selectAgent(still, { silent: true });
+      }
+    } catch (e) {
+      setText("agentsMsg", "Error loading agents.");
+      console.error(e);
+    }
+  }
+
+  function selectAgent(agent, opts={}) {
+    selectedAgent = agent;
+
+    if (!agent) {
+      show("emptyState", true);
+      show("detailView", false);
+      return;
+    }
+
+    show("emptyState", false);
+    show("detailView", true);
+
+    setText("d_name", agent.name);
+    setText("d_api", agent.api_name);
+    setText("d_status", agent.status);
+    setText("d_type", agent.agent_type ? `Type: ${agent.agent_type}` : "Type: —");
+    setText("d_role", agent.role || "—");
+    setText("d_company", agent.company || "—");
+    setText("d_desc", agent.description || "—");
+    setText("d_notes", agent.notes || "—");
+    setText("d_dates", `${fmtDate(agent.created_at)}\n${fmtDate(agent.updated_at)}`);
+    setText("detailErr", "");
+
+    renderAgents();
+    if (!opts.silent) loadTopics(agent.id);
+  }
+
+  async function loadTopics(agentId) {
+    try {
+      setText("topicsMsg", "Loading…");
+      const topics = await apiGet(`/agents/${agentId}/topics`);
+      setText("topicsMsg", topics.length ? "" : "No topics yet.");
+      setText("topicsCount", String(topics.length));
+
+      const list = el("topicsList");
+      list.innerHTML = "";
+
+      topics.forEach(t => {
+        const instructionsArr = Array.isArray(t.instructions) ? t.instructions : [];
+        const instrHtml = instructionsArr.length
+          ? `<ol class="instrList">${instructionsArr.map(x => `<li>${escapeHtml(x)}</li>`).join("")}</ol>`
+          : `<div class="mut">—</div>`;
+
+        const joinedInstructions = instructionsArr.map((x,i)=>`${i+1}. ${x}`).join("\n");
+
+        const c = document.createElement("div");
+        c.className = "card";
+        c.innerHTML = `
+          <div class="titleRow">
+            <div>
+              <div class="k">${escapeHtml(t.name)}</div>
+              <div class="mut">${escapeHtml(t.api_name)}</div>
+            </div>
+            <span class="pill">${escapeHtml(t.status)}</span>
+          </div>
+
+          <div class="spacer"></div>
+          <div class="mut"><strong>Classification:</strong> ${escapeHtml(t.classification_description || "—")}</div>
+          <div class="spacer"></div>
+
+          <div class="mut"><strong>Scope:</strong></div>
+          <div class="v">${escapeHtml(t.scope || "—")}</div>
+          <div class="spacer"></div>
+
+          <div class="mut"><strong>Instructions:</strong></div>
+          <div class="v">${instrHtml}</div>
+
+          <div class="spacer"></div>
+          <div class="mut"><strong>Notes:</strong></div>
+          <div class="v">${escapeHtml(t.notes || "—")}</div>
+
+          <div class="topicCopyRow">
+            <button class="copyBtn" data-copy-text="${escapeAttr(t.api_name || "")}" type="button">Copy API Name</button>
+            <button class="copyBtn" data-copy-text="${escapeAttr(t.scope || "")}" type="button">Copy Scope</button>
+            <button class="copyBtn" data-copy-text="${escapeAttr(joinedInstructions)}" type="button">Copy Instructions</button>
+            <button class="copyBtn" data-copy-text="${escapeAttr(t.notes || "")}" type="button">Copy Notes</button>
+            <button class="copyBtn" data-copy-text="${escapeAttr(JSON.stringify(t, null, 2))}" type="button">Copy JSON</button>
+          </div>
+
+          <div class="topicActions">
+            <button class="ghost" data-edit="${t.id}">Edit</button>
+            <button class="danger" data-del="${t.id}">Delete</button>
+          </div>
+        `;
+
+        c.querySelector(`[data-edit="${t.id}"]`).onclick = () => openEditTopic(t, agentId);
+        c.querySelector(`[data-del="${t.id}"]`).onclick = () => deleteTopic(t, agentId);
+
+        list.appendChild(c);
+      });
+    } catch (e) {
+      console.error(e);
+      setText("topicsMsg", "Error loading topics.");
+      setText("topicsCount", "—");
+    }
+  }
+
+  // --------- Instructions editor helpers ----------
+  function resetInstrEditor(values = []) {
+    const host = el("instrEditor");
+    host.innerHTML = "";
+    const arr = Array.isArray(values) ? values : [];
+    if (arr.length === 0) addInstrRow("");
+    else arr.forEach(v => addInstrRow(v));
+  }
+
+  function addInstrRow(value = "") {
+    const host = el("instrEditor");
+    const row = document.createElement("div");
+    row.className = "instrRow";
+
+    const ta = document.createElement("textarea");
+    ta.placeholder = "Instruction…";
+    ta.value = value || "";
+
+    const del = document.createElement("button");
+    del.className = "danger";
+    del.type = "button";
+    del.textContent = "Remove";
+    del.onclick = () => {
+      row.remove();
+      if (host.querySelectorAll(".instrRow").length === 0) addInstrRow("");
+    };
+
+    row.appendChild(ta);
+    row.appendChild(del);
+    host.appendChild(row);
+  }
+
+  function collectInstructions() {
+    const rows = [...el("instrEditor").querySelectorAll(".instrRow textarea")];
+    return rows
+      .map(t => (t.value || "").trim())
+      .filter(t => t.length > 0);
+  }
+
+  el("addInstrBtn").onclick = () => addInstrRow("");
+
+  // Modals
+  function openModal(id) { el(id).style.display = "flex"; }
+  function closeModal(id) { el(id).style.display = "none"; }
+
+  // ---------------- Agent Modal (Create/Edit) ----------------
+  function openCreateAgent() {
+    editingAgentId = null;
+    setText("agentModalTitle", "Create Agent");
+    setText("agentModalSubtitle", "Add a new agent to the repository.");
+    setText("agentErr", "");
+    ["a_name","a_api","a_desc","a_role","a_company","a_notes"].forEach(id => el(id).value = "");
+    el("a_type").value = "";
+    openModal("agentModal");
+  }
+
+  function openEditAgent() {
+    if (!selectedAgent) return;
+    editingAgentId = selectedAgent.id;
+    setText("agentModalTitle", "Edit Agent");
+    setText("agentModalSubtitle", "Update agent details.");
+    setText("agentErr", "");
+    el("a_name").value = selectedAgent.name || "";
+    el("a_api").value = selectedAgent.api_name || "";
+    el("a_desc").value = selectedAgent.description || "";
+    el("a_role").value = selectedAgent.role || "";
+    el("a_company").value = selectedAgent.company || "";
+    el("a_notes").value = selectedAgent.notes || "";
+    el("a_type").value = selectedAgent.agent_type || "";
+    openModal("agentModal");
+  }
+
+  el("btnNewAgent").onclick = openCreateAgent;
+  el("btnEditAgent").onclick = openEditAgent;
+
+  el("closeAgentModal").onclick = () => {
+    editingAgentId = null;
+    closeModal("agentModal");
+  };
+
+  el("saveAgentBtn").onclick = async () => {
+    try {
+      setText("agentErr", "");
+
+      const body = {
+        name: el("a_name").value.trim(),
+        apiName: el("a_api").value.trim(),
+        description: el("a_desc").value.trim() || null,
+        role: el("a_role").value.trim() || null,
+        company: el("a_company").value.trim() || null,
+        notes: el("a_notes").value.trim() || null,
+        agentType: el("a_type").value || null,
+      };
+
+      if (!body.name || !body.apiName) throw new Error("Name and API Name are required.");
+
+      let saved;
+      if (editingAgentId) {
+        saved = await apiPut(`/agents/${editingAgentId}`, body);
+      } else {
+        saved = await apiPost("/agents", body);
+      }
+
+      editingAgentId = null;
+      closeModal("agentModal");
+      await loadAgents();
+      selectAgent(saved);
+    } catch (e) {
+      setText("agentErr", parseServerErrorText(e.message));
+    }
+  };
+
+  // Delete Agent
+  el("btnDeleteAgent").onclick = async () => {
+    if (!selectedAgent) return;
+    const ok = confirm(`Delete agent "${selectedAgent.name}"?\nThis will delete its topics too.`);
+    if (!ok) return;
+
+    try {
+      setText("detailErr", "");
+      await apiDelete(`/agents/${selectedAgent.id}`);
+      selectAgent(null);
+      await loadAgents();
+    } catch (e) {
+      setText("detailErr", parseServerErrorText(e.message));
+    }
+  };
+
+  // ---------------- Topic Modal (Create/Edit) ----------------
+  function openCreateTopic() {
+    if (!selectedAgent) return;
+    editingTopicId = null;
+    editingTopicAgentId = selectedAgent.id;
+    setText("topicModalTitle", "Create Topic");
+    setText("topicModalSubtitle", `Add a topic to: ${selectedAgent.name}`);
+    setText("topicErr", "");
+    ["t_name","t_api","t_class","t_scope","t_notes"].forEach(id => el(id).value = "");
+    resetInstrEditor([]);
+    openModal("topicModal");
+  }
+
+  function openEditTopic(topic, agentId) {
+    editingTopicId = topic.id;
+    editingTopicAgentId = agentId;
+    setText("topicModalTitle", "Edit Topic");
+    setText("topicModalSubtitle", `Update topic for: ${selectedAgent ? selectedAgent.name : "agent"}`);
+    setText("topicErr", "");
+    el("t_name").value = topic.name || "";
+    el("t_api").value = topic.api_name || "";
+    el("t_class").value = topic.classification_description || "";
+    el("t_scope").value = topic.scope || "";
+    el("t_notes").value = topic.notes || "";
+    resetInstrEditor(Array.isArray(topic.instructions) ? topic.instructions : []);
+    openModal("topicModal");
+  }
+
+  el("btnNewTopic").onclick = openCreateTopic;
+
+  el("closeTopicModal").onclick = () => {
+    editingTopicId = null;
+    editingTopicAgentId = null;
+    closeModal("topicModal");
+  };
+
+  el("saveTopicBtn").onclick = async () => {
+    try {
+      if (!selectedAgent) throw new Error("Select an agent first.");
+      setText("topicErr", "");
+
+      const body = {
+        name: el("t_name").value.trim(),
+        apiName: el("t_api").value.trim(),
+        classificationDescription: el("t_class").value.trim() || null,
+        scope: el("t_scope").value.trim() || null,
+        notes: el("t_notes").value.trim() || null,
+        instructions: collectInstructions(),
+      };
+
+      if (!body.name || !body.apiName) throw new Error("Name and API Name are required.");
+
+      if (editingTopicId) {
+        await apiPut(`/topics/${editingTopicId}`, body);
+      } else {
+        await apiPost(`/agents/${selectedAgent.id}/topics`, body);
+      }
+
+      editingTopicId = null;
+      closeModal("topicModal");
+      await loadTopics(selectedAgent.id);
+      await loadAgents();
+    } catch (e) {
+      setText("topicErr", parseServerErrorText(e.message));
+    }
+  };
+
+  async function deleteTopic(topic, agentId) {
+    const ok = confirm(`Delete topic "${topic.name}"?`);
+    if (!ok) return;
+
+    try {
+      await apiDelete(`/topics/${topic.id}`);
+      await loadTopics(agentId);
+      await loadAgents();
+    } catch (e) {
+      alert(parseServerErrorText(e.message));
+    }
+  }
+
+  // Refresh
+  el("btnRefresh").onclick = async () => {
+    if (!selectedAgent) return;
+    await loadAgents();
+    const a = agents.find(x => String(x.id) === String(selectedAgent.id));
+    selectAgent(a || null);
+    if (a) await loadTopics(a.id);
+  };
+
+  el("search").addEventListener("input", renderAgents);
+
+  function escapeHtml(s) {
+    const str = String(s ?? "");
+    return str
+      .replaceAll("&","&amp;")
+      .replaceAll("<","&lt;")
+      .replaceAll(">","&gt;")
+      .replaceAll('"',"&quot;")
+      .replaceAll("'","&#039;");
+  }
+
+  function escapeAttr(s) {
+    const str = String(s ?? "");
+    return str
+      .replaceAll("&","&amp;")
+      .replaceAll("<","&lt;")
+      .replaceAll(">","&gt;")
+      .replaceAll('"',"&quot;")
+      .replaceAll("'","&#039;")
+      .replaceAll("\n","&#10;");
+  }
+
+  async function copyToClipboard(text) {
+    const t = String(text ?? "");
+    if (!t) return false;
+
+    try {
+      await navigator.clipboard.writeText(t);
+      return true;
+    } catch {
+      const ta = document.createElement("textarea");
+      ta.value = t;
+      ta.style.position = "fixed";
+      ta.style.left = "-9999px";
+      document.body.appendChild(ta);
+      ta.select();
+      const ok = document.execCommand("copy");
+      ta.remove();
+      return ok;
+    }
+  }
+
+  function flashBtn(btn, ok, labelOk="Copied!", labelErr="Copy failed") {
+    const old = btn.textContent;
+    btn.textContent = ok ? labelOk : labelErr;
+    btn.classList.toggle("ok", ok);
+    btn.classList.toggle("err", !ok);
+    setTimeout(() => {
+      btn.textContent = old;
+      btn.classList.remove("ok","err");
+    }, 900);
+  }
+
+  document.addEventListener("click", async (e) => {
+    const btn = e.target.closest("button.copyBtn");
+    if (!btn) return;
+
+    if (btn.hasAttribute("data-copy-text")) {
+      const txt = btn.getAttribute("data-copy-text") || "";
+      const ok = await copyToClipboard(txt);
+      flashBtn(btn, ok);
+      return;
+    }
+
+    const sel = btn.getAttribute("data-copy");
+    if (sel) {
+      const target = document.querySelector(sel);
+      const txt = target ? target.textContent : "";
+      const ok = await copyToClipboard(txt);
+      flashBtn(btn, ok);
+    }
+  });
+
+  // init
+  (async function init(){
+    await checkApi();
+    await loadAgents();
+  })();
+</script>
+</body>
+</html>
